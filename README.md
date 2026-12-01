@@ -65,6 +65,21 @@ docker compose up --build
 ```
 Interface em http://localhost:5173 e API em http://localhost:8000. O banco SQLite fica no volume `sentinel_data`.
 
+## Publicação: backend no Render + frontend na Vercel
+
+**1. Backend (Render)** — o repositório já tem `render.yaml` (Blueprint) e o `backend/Dockerfile` lê `$PORT`.
+1. Suba o projeto para um repositório no GitHub.
+2. No Render: *New → Blueprint* e selecione o repositório (ou *New → Web Service*, runtime Docker, Root Directory `backend`).
+3. Em *Environment*, defina `CORS_ORIGINS` = URL do frontend na Vercel (ex.: `https://volupes-sentinel.vercel.app`, sem barra final).
+4. Após o deploy, teste `https://SEU-API.onrender.com/health` e `/docs`.
+
+**2. Frontend (Vercel)**
+1. *Add New Project* → importe o repositório e defina **Root Directory = `frontend`** (preset Vite é detectado; há `vercel.json`).
+2. Em *Environment Variables* crie `VITE_API_URL` = URL do Render (ex.: `https://volupes-sentinel-api.onrender.com`, sem barra final) **antes** do deploy — a variável é embutida no build; se mudar, faça redeploy.
+3. Se a URL final da Vercel for diferente da que pôs em `CORS_ORIGINS`, atualize no Render. Previews `*.vercel.app` já são aceitos por `CORS_ORIGIN_REGEX`.
+
+Observações: no plano gratuito do Render o serviço "dorme" após inatividade (a primeira requisição demora) e o disco é efêmero — o histórico em SQLite é perdido a cada deploy/reinício. Para persistência real, use um disco persistente (plano pago, montado em `/app/data`) ou um Postgres (`DATABASE_URL`, adicionando `psycopg2-binary` ao `requirements.txt`). Não foi possível testar o deploy neste ambiente.
+
 ## Testes e build
 
 ```powershell

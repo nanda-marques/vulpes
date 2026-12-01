@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str = "sqlite:///./sentinel.db"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origin_regex: str = ""  # ex.: https://.*\\.vercel\\.app para previews da Vercel
     max_upload_mb: int = 5
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: volupes-sentinel-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:////app/data/sentinel.db
+      - key: MAX_UPLOAD_MB
+        value: "5"
+      - key: CORS_ORIGINS
+        sync: false   # defina no painel: https://SEU-APP.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app

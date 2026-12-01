@@ -1,5 +1,9 @@
 import type { Analysis, HistoryItem } from './types'
 
+// Em produção (Vercel) defina VITE_API_URL, ex.: https://volupes-sentinel-api.onrender.com
+// Em desenvolvimento fica vazio e o proxy do Vite é usado.
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '')
+
 async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
@@ -11,7 +15,7 @@ async function parse<T>(response: Response): Promise<T> {
 
 async function request(input: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(input, init)
+    return await fetch(`${API_BASE}${input}`, init)
   } catch {
     throw new Error('Não foi possível conectar à API. Verifique se o backend está em execução.')
   }
