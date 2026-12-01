@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import streamlit as st
 from vulpes.engine.risk_engine import analyze
 
-st.set_page_config(page_title="VULPES | Antes do Clique", page_icon="🦊", layout="centered")
+st.set_page_config(page_title="VULPES | Antes do Clique", page_icon="./assets/logo.png", layout="centered")
 st.title("VULPES")
 st.caption("ANTES DO CLIQUE · Detectando sinais de risco antes que seja tarde.")
 st.write("Analise mensagens e endereços suspeitos sem abrir links ou enviar seus dados para serviços externos.")
