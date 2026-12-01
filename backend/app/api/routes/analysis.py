@@ -38,8 +38,8 @@ def analyze_message_route(payload: MessageRequest, db: Session = Depends(get_db)
 @router.post("/analyze/qr")
 async def analyze_qr_route(file: UploadFile = File(...), db: Session = Depends(get_db)):
     content = await read_image(file)
-    value, findings = decode_qr(content)
-    result = consolidate("qr_code", findings, {"decoded_content": value})
+    value, findings, qr_metadata = decode_qr(content)
+    result = consolidate("qr_code", findings, {"decoded_content": value, **qr_metadata})
     save_analysis(db, result)
     return result
 

@@ -22,6 +22,21 @@ def consolidate(content_type: str, findings: list[Finding], metadata: dict | Non
         level = "low"
         summary = "Poucos indicadores suspeitos foram encontrados nesta análise."
         recommendations = ["A ausência de alertas não garante que o conteúdo seja seguro."]
+    if content_type == "qr_code":
+        recommendations = [
+            "Não abra o endereço nem informe dados pessoais antes de confirmar o domínio por um canal oficial.",
+            "Se o QR Code solicitar pagamento, confira o nome do beneficiário e o valor no aplicativo do banco antes de confirmar.",
+            "A ausência de alertas não garante que o conteúdo seja seguro.",
+        ]
+        if any(item.code == "shortener" for item in findings):
+            recommendations.insert(0, "Evite prosseguir por links encurtados; procure o endereço oficial digitando-o diretamente no navegador.")
+        if any(item.code == "pix_payload" for item in findings):
+            recommendations = [
+                "Antes de pagar, confira no aplicativo do banco o nome/CPF ou CNPJ do beneficiário e o valor.",
+                "Não confirme a transação se os dados exibidos forem diferentes do esperado.",
+                "A decodificação do QR Code não valida a cobrança nem o recebedor.",
+            ]
+
     return AnalysisResponse(
         analysis_id=str(uuid4()), content_type=content_type, risk_level=level,
         risk_score=score, summary=summary, findings=findings,

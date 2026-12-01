@@ -6,7 +6,7 @@ Plataforma de apoio à identificação e prevenção de possíveis fraudes digit
 
 ## Módulos iniciais
 
-- **QR Shield:** decodifica QR Codes de imagens e encaminha URLs para análise.
+- **QR Shield:** decodifica QR Codes de imagens, identifica payloads que parecem URLs ou Pix, exibe o domínio extraído e encaminha URLs para análise estática. Não abre links nem valida beneficiários Pix.
 - **Link Shield:** analisa características estáticas de URLs. Não visita o endereço informado.
 - **Message Shield:** identifica padrões heurísticos de engenharia social em português.
 - **Image Shield:** extrai QR Codes e oferece ponto de extensão para OCR. OCR não está habilitado por padrão.
@@ -134,6 +134,17 @@ volupes-sentinel/
 ├── .env.example
 └── docker-compose.yml
 ```
+
+## QR Shield — comportamento implementado
+
+1. Recebe imagens PNG, JPEG ou WEBP respeitando o limite de upload configurado.
+2. Decodifica o QR Code sem abrir o conteúdo extraído.
+3. Quando o conteúdo é uma URL HTTP/HTTPS, apresenta o endereço e o domínio e executa as heurísticas do Link Shield.
+4. Sinaliza encurtadores, uso de IP, credenciais embutidas, domínios internacionalizados, subdomínios numerosos, portas não usuais, termos sensíveis e ausência de HTTPS.
+5. Identifica conteúdos com prefixo compatível com payload EMV/Pix, sem afirmar que o pagamento ou beneficiário foi validado.
+6. Exibe indicadores, classificação heurística e recomendações orientadas ao consumidor.
+
+A pontuação de risco é uma heurística experimental baseada na severidade e quantidade de indicadores; não é uma probabilidade nem uma confirmação de fraude.
 
 ## Limitações conhecidas do MVP
 

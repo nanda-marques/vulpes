@@ -26,3 +26,11 @@ Este repositório é um protótipo educacional e não está pronto para processa
 ## Antes de produção
 
 Realizar threat modeling, revisão de código, testes de segurança, controle de abuso, rate limiting, gestão de segredos, HTTPS, monitoramento sem dados pessoais e avaliação de impacto à proteção de dados quando aplicável.
+
+
+## QR Shield
+
+- O conteúdo do QR é decodificado localmente pela API e não é executado.
+- URLs extraídas são inspecionadas estaticamente; não há navegação, resolução DNS nem seguimento de redirecionamentos.
+- Um conteúdo com prefixo `000201` é classificado apenas como possível payload EMV/Pix. Não há validação de beneficiário, valor, cobrança ou liquidação.
+- Indicadores heurísticos podem gerar falsos positivos e falsos negativos. A interface deve manter o aviso de que ausência de alertas não garante segurança.

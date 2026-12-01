@@ -78,7 +78,7 @@ export default function App() {
           <button className="analyze" onClick={submit} disabled={loading || ((mode === 'url' || mode === 'message') ? !value.trim() : !file)}>
             {loading ? 'Analisando...' : 'Analisar conteúdo  →'}
           </button>
-          <p className="privacy">Seus conteúdos são processados para análise. Esta versão não deve receber informações sensíveis.</p>
+          <p className="privacy">A análise é estática: links não são abertos. Não envie dados pessoais, bancários ou códigos de autenticação.</p>
           {error && <div className="error">{error}</div>}
         </div>
 
@@ -88,11 +88,18 @@ export default function App() {
             <div className={`score ${result.risk_level}`}>{result.risk_score}<small>/100</small></div>
           </div>
           <p>{result.summary}</p>
+          {result.content_type === 'qr_code' && typeof result.metadata.qr_payload_type === 'string' && (
+            <div className="qr-details">
+              <div><small>TIPO DE CONTEÚDO</small><b>{result.metadata.qr_payload_type === 'url' ? 'Endereço web' : result.metadata.qr_payload_type === 'pix_emv' ? 'Possível pagamento Pix' : 'Texto ou outro conteúdo'}</b></div>
+              {typeof result.metadata.destination_host === 'string' && <div><small>DOMÍNIO IDENTIFICADO</small><b>{result.metadata.destination_host}</b></div>}
+              {typeof result.metadata.destination_url === 'string' && <div><small>ENDEREÇO EXTRAÍDO</small><p className="url-value">{result.metadata.destination_url}</p></div>}
+            </div>
+          )}
           <h3>Indicadores encontrados</h3>
           {result.findings.map(f => <article className="finding" key={f.code}><b>{f.title}</b><p>{f.description}</p><small>{f.source} · {f.severity}</small></article>)}
           <h3>Recomendações</h3>
           <ul>{result.recommendations.map(item => <li key={item}>{item}</li>)}</ul>
-          {typeof result.metadata.decoded_content === 'string' && result.metadata.decoded_content && <p className="decoded"><b>Conteúdo decodificado:</b> {result.metadata.decoded_content}</p>}
+          {typeof result.metadata.decoded_content === 'string' && result.metadata.decoded_content && (result.content_type !== 'qr_code' || result.metadata.qr_payload_type === 'text_or_other') && <p className="decoded"><b>Conteúdo decodificado:</b> {result.metadata.decoded_content}</p>}
           <small className="disclaimer">{result.disclaimer}</small>
         </section>}
       </section>

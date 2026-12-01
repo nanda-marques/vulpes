@@ -2,11 +2,7 @@
 :root{font-family:'DM Sans',sans-serif;color:#eaf0f7;background:#08111e;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% -20%,#1a3650 0,#08111e 55%)}
 button,textarea{font:inherit}.shell{max-width:1120px;margin:auto;padding:0 28px 32px}.topbar{height:78px;border-bottom:1px solid #263448;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:12px;color:#f5f8fc;text-decoration:none;font:700 13px Manrope;letter-spacing:1.5px}.brand b{color:#a5d94b}.brand-logo {
-  width: 70px;        /* ou 32px, 48px... */
-  height: 70px;       /* mantenha igual à width para ficar quadrado */
-  object-fit: contain; /* evita distorção */
-  display: block;
+.brand{display:flex;align-items:center;gap:12px;color:#f5f8fc;text-decoration:none;font:700 13px Manrope;letter-spacing:1.5px}.brand b{color:#a5d94b}.brand-logo { width: 70px; height: 70px; object-fit: contain; display: block;
 }.brand-mark{width:34px;height:34px;border:1px solid #a5d94b;color:#a5d94b;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,85% 80%,50% 100%,15% 80%,0 25%);font-size:19px}
 .status{font-size:10px;letter-spacing:1.4px;color:#aab8c8}.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#a5d94b;margin-right:8px}
 .hero{text-align:center;padding:76px 0 44px}.eyebrow{color:#a5d94b;font-size:10px;letter-spacing:2px;font-weight:700}.hero h1{font:800 clamp(42px,7vw,72px)/1.05 Manrope;margin:17px 0}.hero h1 em{font-style:normal;color:#a5d94b}.lead{color:#9eacbd;font-size:16px;max-width:540px;margin:auto;line-height:1.7}
