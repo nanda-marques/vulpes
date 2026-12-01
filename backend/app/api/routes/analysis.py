@@ -1,64 +1,65 @@
+import logging
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
-from app.db.database import get_db
-from app.schemas.analysis import URLRequest, MessageRequest
-from app.modules.url_analyzer import analyze_url
-from app.modules.message_analyzer import analyze_message
-from app.modules.qr_analyzer import decode_qr
-from app.modules.image_analyzer import analyze_image
-from app.modules.intelligence import consolidate
-from app.services.persistence import save_analysis, list_analyses
 from app.core.config import settings
+from app.db.database import get_db
+from app.schemas.analysis import AnalysisResponse, HistoryItem, MessageRequest, URLRequest
+from app.services import analysis_service as svc
+from app.services.persistence import list_analyses, save_analysis
+from app.services.uploads import InvalidUpload
 
+logger = logging.getLogger("sentinel")
 router = APIRouter(prefix="/api/v1", tags=["analysis"])
-ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
 
-async def read_image(file: UploadFile) -> bytes:
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
-        raise HTTPException(status_code=415, detail="Formato não permitido. Envie PNG, JPEG ou WEBP.")
-    content = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
-    if len(content) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Arquivo excede o limite permitido.")
-    if not content:
-        raise HTTPException(status_code=400, detail="Arquivo vazio.")
-    return content
 
-@router.post("/analyze/url")
+async def read_upload(file: UploadFile) -> bytes:
+    limit = settings.max_upload_mb * 1024 * 1024
+    return await file.read(limit + 1)  # lê no máximo limite+1 bytes; a validação rejeita excesso
+
+
+def persist(db: Session, result: AnalysisResponse) -> AnalysisResponse:
+    try:
+        save_analysis(db, result)
+    except Exception:  # falha ao salvar histórico não deve impedir a análise
+        db.rollback()
+        logger.exception("Falha ao salvar histórico")
+    return result
+
+
+def run_upload(runner, content: bytes) -> AnalysisResponse:
+    try:
+        return runner(content)
+    except InvalidUpload as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+
+@router.post("/analyze/url", response_model=AnalysisResponse)
 def analyze_url_route(payload: URLRequest, db: Session = Depends(get_db)):
-    result = consolidate("url", analyze_url(payload.url))
-    save_analysis(db, result)
-    return result
+    return persist(db, svc.run_url(payload.url))
 
-@router.post("/analyze/message")
+
+@router.post("/analyze/message", response_model=AnalysisResponse)
 def analyze_message_route(payload: MessageRequest, db: Session = Depends(get_db)):
-    result = consolidate("message", analyze_message(payload.text))
-    save_analysis(db, result)
-    return result
+    return persist(db, svc.run_message(payload.text))
 
-@router.post("/analyze/qr")
+
+@router.post("/analyze/qr", response_model=AnalysisResponse)
 async def analyze_qr_route(file: UploadFile = File(...), db: Session = Depends(get_db)):
-    content = await read_image(file)
-    value, findings, qr_metadata = decode_qr(content)
-    result = consolidate("qr_code", findings, {"decoded_content": value, **qr_metadata})
-    save_analysis(db, result)
-    return result
+    content = await read_upload(file)
+    return persist(db, run_upload(svc.run_qr, content))
 
-@router.post("/analyze/image")
+
+@router.post("/analyze/image", response_model=AnalysisResponse)
 async def analyze_image_route(file: UploadFile = File(...), db: Session = Depends(get_db)):
-    content = await read_image(file)
-    value, findings = analyze_image(content)
-    result = consolidate("image", findings, {"decoded_content": value})
-    save_analysis(db, result)
-    return result
+    content = await read_upload(file)
+    return persist(db, run_upload(svc.run_image, content))
 
-@router.get("/analyses")
-def get_analyses_route(db: Session = Depends(get_db)):
-    rows = list_analyses(db)
-    return [{
-        "analysis_id": row.analysis_id,
-        "content_type": row.content_type,
-        "risk_level": row.risk_level,
-        "risk_score": row.risk_score,
-        "summary": row.summary,
-        "created_at": row.created_at.isoformat() if row.created_at else None,
-    } for row in rows]
+
+@router.get("/analyses", response_model=list[HistoryItem])
+def get_analyses_route(limit: int = 20, db: Session = Depends(get_db)):
+    rows = list_analyses(db, max(1, min(limit, 100)))
+    return [HistoryItem(
+        analysis_id=row.analysis_id, content_type=row.content_type, risk_level=row.risk_level,
+        risk_score=row.risk_score, summary=row.summary,
+        created_at=row.created_at.isoformat() if row.created_at else None,
+    ) for row in rows]

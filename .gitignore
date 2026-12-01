@@ -19,3 +19,8 @@ Thumbs.db
 # Local database and uploads
 *.db
 uploads/
+
+# Misc
+*.tsbuildinfo
+.pytest_cache/
+*.log

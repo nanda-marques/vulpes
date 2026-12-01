@@ -1,169 +1,116 @@
-# Volupes Sentinel
+# Volupes Sentinel — MVP
 
-Plataforma de apoio à identificação e prevenção de possíveis fraudes digitais. O MVP inicial reúne análise de QR Codes, URLs, mensagens e imagens em uma API única, com consolidação explicável de evidências.
+Plataforma de apoio à identificação e prevenção de possíveis fraudes digitais. Permite analisar QR Codes, links, mensagens e imagens **antes** de clicar, pagar ou responder.
 
-> **Aviso:** esta versão é experimental. Um resultado de baixo risco não garante segurança, e um resultado de alto risco não comprova fraude. Não use o sistema como única base para decisões financeiras. Não abra nem pague conteúdos suspeitos.
+> **Aviso:** a pontuação é **indicativa** (regras heurísticas), não é probabilidade estatística e não comprova fraude. Um resultado baixo não garante segurança.
 
-## Módulos iniciais
+## Módulos
 
-- **QR Shield:** decodifica QR Codes de imagens, identifica payloads que parecem URLs ou Pix, exibe o domínio extraído e encaminha URLs para análise estática. Não abre links nem valida beneficiários Pix.
-- **Link Shield:** analisa características estáticas de URLs. Não visita o endereço informado.
-- **Message Shield:** identifica padrões heurísticos de engenharia social em português.
-- **Image Shield:** extrai QR Codes e oferece ponto de extensão para OCR. OCR não está habilitado por padrão.
-- **Fraud Intelligence:** consolida evidências sem somar duplicatas como se fossem independentes.
+| Módulo | O que faz |
+|---|---|
+| **QR Shield** | Decodifica QR Codes (OpenCV), identifica URL / possível Pix / texto. URLs vão ao Link Shield; textos ao Message Shield. Não abre links nem valida beneficiário Pix. |
+| **Link Shield** | Análise estática: sem HTTPS, IP no lugar de domínio, encurtadores, credenciais na URL, domínio internacionalizado (punycode), subdomínios excessivos, portas incomuns, termos sensíveis (login, senha, pagamento, segurança…). Nunca acessa a URL nem segue redirecionamentos. |
+| **Message Shield** | Heurísticas: urgência, ameaças, pedido de senha/códigos, Pix/transferência, falsos representantes, prêmios/ganhos, manipulação emocional. Links na mensagem são analisados estaticamente. Sem Machine Learning. |
+| **Image Shield** | Upload PNG/JPEG/WEBP, procura QR Codes e encaminha o conteúdo. Mensagem clara quando não há QR Code. Sem OCR nem detecção de deepfake. |
+| **Fraud Intelligence** | Consolida os achados: cada indicador é contado uma única vez; classifica em baixo / moderado / alto / crítico (ou inconclusivo), com explicação e recomendações. |
 
-## Stack
-
-- Frontend: React, TypeScript, Vite.
-- Backend: Python, FastAPI, Pydantic.
-- Persistência inicial: SQLite via SQLAlchemy.
-- QR: OpenCV QRCodeDetector.
-- Testes: Pytest.
-- Execução: Docker Compose opcional.
+Pontuação: baixo 0–19 · moderado 20–44 · alto 45–69 · crítico 70–100 (pesos por indicador: baixo 8, médio 18, alto 35).
 
 ## Requisitos
 
-- Python 3.11+
-- Node.js 20+
-- npm
-- (Opcional) Docker Desktop
+Python 3.11+ · Node.js 20+ · npm · (opcional) Docker Desktop
 
-## 1. Executar o backend
+## Instalação e execução no Windows (PowerShell)
 
-No terminal, a partir da raiz do projeto:
+Abra **dois** terminais PowerShell na raiz do projeto.
 
-```bash
+**Terminal 1 — Backend**
+```powershell
 cd backend
 python -m venv .venv
-```
-
-Ativar o ambiente:
-
-**Windows PowerShell**
-```powershell
+# Se a ativação for bloqueada: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .venv\Scripts\Activate.ps1
-```
-
-**macOS/Linux**
-```bash
-source .venv/bin/activate
-```
-
-Instalar e iniciar:
-
-```bash
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+Copy-Item .env.example .env
+uvicorn app.main:app --reload --port 8000
 ```
 
-API: http://localhost:8000  
-Documentação interativa: http://localhost:8000/docs  
-Health check: http://localhost:8000/health
-
-## 2. Executar o frontend
-
-Em outro terminal:
-
-```bash
+**Terminal 2 — Frontend**
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Frontend: http://localhost:5173
+| Serviço | URL |
+|---|---|
+| Interface | http://localhost:5173 |
+| API | http://localhost:8000 |
+| Swagger | http://localhost:8000/docs |
+| Health | http://localhost:8000/health |
 
-O Vite encaminha `/api` para `http://localhost:8000`.
+O frontend usa um proxy do Vite (`/api` → `http://localhost:8000`); para outro destino defina `VITE_API_PROXY_TARGET`.
 
-## 3. Executar com Docker
-
-Na raiz:
-
+### macOS / Linux
 ```bash
+cd backend && python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && cp .env.example .env && uvicorn app.main:app --reload
+# em outro terminal
+cd frontend && npm install && npm run dev
+```
+
+### Docker Compose
+```powershell
 docker compose up --build
 ```
+Interface em http://localhost:5173 e API em http://localhost:8000. O banco SQLite fica no volume `sentinel_data`.
 
-Frontend: http://localhost:5173  
-API: http://localhost:8000/docs
+## Testes e build
 
-O compose usa SQLite dentro do container para facilitar o primeiro teste. Para produção, configure PostgreSQL e armazenamento apropriado.
+```powershell
+cd backend
+pytest              # testes de detectores, serviços e API
+cd ..\frontend
+npm run build       # tsc + vite build
+```
 
-## Endpoints
+## API
 
-| Método | Endpoint | Descrição |
+| Método | Rota | Entrada |
 |---|---|---|
-| GET | `/health` | Estado da API |
-| POST | `/api/v1/analyze/url` | Analisa uma URL |
-| POST | `/api/v1/analyze/message` | Analisa uma mensagem |
-| POST | `/api/v1/analyze/qr` | Recebe imagem e decodifica QR |
-| POST | `/api/v1/analyze/image` | Analisa imagem e procura QR |
-| GET | `/api/v1/analyses` | Lista análises recentes |
+| GET | `/health` | — |
+| POST | `/api/v1/analyze/url` | JSON `{"url": "..."}` |
+| POST | `/api/v1/analyze/message` | JSON `{"text": "..."}` |
+| POST | `/api/v1/analyze/qr` | multipart `file` (PNG/JPEG/WEBP) |
+| POST | `/api/v1/analyze/image` | multipart `file` (PNG/JPEG/WEBP) |
+| GET | `/api/v1/analyses?limit=20` | histórico (máx. 100) |
 
-Exemplo URL:
+Resposta padronizada: `analysis_id`, `content_type`, `risk_level` (`low|moderate|high|critical|inconclusive`), `risk_score` (0–100), `summary`, `explanation`, `findings[]`, `recommendations[]`, `disclaimer`, `metadata`. Erros: `{"detail": "mensagem"}` (400 vazio, 413 excede limite, 415 formato, 422 entrada/imagem inválida, 500 erro interno).
 
-```bash
-curl -X POST http://localhost:8000/api/v1/analyze/url \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://exemplo.com/login"}'
-```
+## Configuração (`.env`)
 
-Exemplo mensagem:
+`DATABASE_URL`, `CORS_ORIGINS` (lista separada por vírgulas), `MAX_UPLOAD_MB` (padrão 5), `APP_ENV`. Veja `.env.example`.
 
-```bash
-curl -X POST http://localhost:8000/api/v1/analyze/message \
-  -H "Content-Type: application/json" \
-  -d '{"text":"Sua conta será bloqueada. Acesse o link e informe sua senha imediatamente."}'
-```
+## Privacidade e segurança
 
-## Estrutura
+- Nenhuma URL é acessada; nenhum conteúdo é executado; nenhuma integração externa.
+- O banco guarda apenas metadados (tipo, nível, pontuação, resumo genérico, data) — **não** o texto, URL, imagem ou conteúdo decodificado. O conteúdo decodificado só aparece na resposta da própria requisição.
+- Imagens são validadas pela assinatura real do arquivo (não só pelo Content-Type) e limitadas por `MAX_UPLOAD_MB`.
 
-```text
-volupes-sentinel/
-├── backend/
-│   ├── app/
-│   │   ├── api/routes/
-│   │   ├── core/
-│   │   ├── db/
-│   │   ├── modules/
-│   │   └── schemas/
-│   ├── tests/
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   └── package.json
-├── docs/
-├── .env.example
-└── docker-compose.yml
-```
+## Escolhas técnicas
 
-## QR Shield — comportamento implementado
+- Rotas finas; a orquestração fica em `backend/app/services/analysis_service.py`, que é testável sem FastAPI.
+- Cobertura do QR com variações simples da imagem (borda, binarização, escala, composição de transparência) para aumentar a taxa de leitura.
+- O protótipo legado em Streamlit (`app.py`, que dependia de um diretório `src/` ausente) foi removido; a plataforma é React + FastAPI.
 
-1. Recebe imagens PNG, JPEG ou WEBP respeitando o limite de upload configurado.
-2. Decodifica o QR Code sem abrir o conteúdo extraído.
-3. Quando o conteúdo é uma URL HTTP/HTTPS, apresenta o endereço e o domínio e executa as heurísticas do Link Shield.
-4. Sinaliza encurtadores, uso de IP, credenciais embutidas, domínios internacionalizados, subdomínios numerosos, portas não usuais, termos sensíveis e ausência de HTTPS.
-5. Identifica conteúdos com prefixo compatível com payload EMV/Pix, sem afirmar que o pagamento ou beneficiário foi validado.
-6. Exibe indicadores, classificação heurística e recomendações orientadas ao consumidor.
+## Limitações conhecidas
 
-A pontuação de risco é uma heurística experimental baseada na severidade e quantidade de indicadores; não é uma probabilidade nem uma confirmação de fraude.
+- Heurísticas por regras: geram falsos positivos e falsos negativos; não há reputação de domínio, blocklists nem consulta DNS (de propósito, para não acessar nada).
+- O detector `QRCodeDetector` do OpenCV pode falhar com QR Codes borrados, pequenos, em ângulo ou múltiplos na mesma imagem (apenas o primeiro é lido).
+- Pix: apenas identifica o formato (prefixo `000201`); não decodifica nem valida campos, valor ou beneficiário.
+- Sem OCR, deepfake, autenticação ou pagamentos (fora do escopo do MVP).
+- O histórico é global (sem usuários) e não é apagado automaticamente.
+- O frontend em Docker executa o servidor de desenvolvimento do Vite (suficiente para MVP/local).
+- Validação nesta entrega: ver `CHANGELOG.md`.
 
-## Limitações conhecidas do MVP
-
-1. O Link Shield faz análise estática: não segue redirecionamentos nem acessa sites. Isso é intencional para evitar SSRF e execução de conteúdo hostil.
-2. A análise de domínio é heurística e não substitui reputação de fontes externas.
-3. O Message Shield usa regras demonstrativas; ainda não é um classificador de machine learning.
-4. O QR Shield decodifica conteúdo, mas não valida a legitimidade de um pagamento Pix.
-5. O Image Shield procura QR Codes. OCR e detecção forense de manipulação são etapas futuras.
-6. A pontuação é um indicador interno experimental, não uma probabilidade estatística.
-7. Não envie senhas, tokens, documentos pessoais, dados bancários ou informações privadas para testes.
-
-## Próximas etapas recomendadas
-
-Consulte `docs/DEVELOPMENT_GUIDE.md`, `docs/ARCHITECTURE.md` e `docs/SECURITY.md`.
-
-## Contribuição
-
-Use branches por funcionalidade, abra Pull Requests para `develop` e inclua testes para mudanças no backend. Não envie `.env`, dados pessoais ou datasets sem licença compatível.
-
-## Licença
-
-MIT. Consulte `LICENSE`.
+Documentação adicional em `docs/`.
