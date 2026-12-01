@@ -38,8 +38,10 @@ async function request(input: string, init?: RequestInit): Promise<Response> {
   }
 }
 
+
 export async function analyzeText(kind: 'url' | 'message', value: string): Promise<Analysis> {
-  const key = kind === 'url' ? 'url' : 'message'
+  const key = kind === 'url' ? 'url' : 'text'
+
   return parse<Analysis>(await request(`/api/v1/analyze/${kind}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
